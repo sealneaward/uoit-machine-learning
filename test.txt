@@ -1,0 +1,17 @@
+docker exec -it clab-qos-lab-client-a sh -c '
+  echo "=== Starting Bulk Transfer (TCP :5201 - Best Effort) ==="
+  iperf3 -c 10.2.0.10 -p 5201 -t 15 > /tmp/bulk.log &
+  sleep 3
+
+  echo "=== Starting Critical App (TCP :8080 - AF41) ==="
+  iperf3 -c 10.2.0.10 -p 8080 -t 12 > /tmp/app.log &
+  sleep 2
+
+  echo "=== Starting Real-Time VoIP (UDP :5060 - EF @ 2.5 Mbps) ==="
+  iperf3 -c 10.2.0.10 -p 5060 -u -b 2.5M -t 10 > /tmp/voip.log &
+
+  wait
+  echo "--- 1. REAL-TIME VOIP (EF - Port 5060) ---" && tail -n 25 /tmp/voip.log
+  echo "--- 2. CRITICAL APP (AF41 - Port 8080) ---" && tail -n 25 /tmp/app.log
+  echo "--- 3. BULK TRANSFER (BE - Port 5201) ---" && tail -n 25 /tmp/bulk.log
+'
